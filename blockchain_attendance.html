@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blockchain Attendance - Sistem Absensi Berbasis Blockchain</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e32',
+                            950: '#0a0f1c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi scrollbar agar selaras dengan tema gelap */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* Animasi garis penghubung */
+        @keyframes pulse-border {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .animate-pulse-slow {
+            animation: pulse-border 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Latar belakang efek cahaya lembut -->
+    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <div class="absolute -top-40 -right-40 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/3 -left-40 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Header & Navigasi Utama -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+                    <!-- Ikon Rantai/Blok SVG -->
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+                        Blockchain Attendance
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-400">
+                        Sistem Absensi Immutable dengan Proof-of-Work (SHA-256)
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btnValidate" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                    </svg>
+                    Validasi Rantai
+                </button>
+                <button id="btnExportCsv" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/20 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    Ekspor CSV
+                </button>
+                <button id="btnOpenReset" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-500/10 text-rose-300 border border-rose-500/30 hover:bg-rose-500/20 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    Reset Chain
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+        <!-- 1. Kartu Statistik Ringkas -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Statistik Blockchain">
+            <!-- Total Blok -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 backdrop-blur-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Blok</span>
+                    <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                        </svg>
+                    </div>
+                </div>
+                <p id="statTotalBlocks" class="text-2xl sm:text-3xl font-bold text-white">1</p>
+                <p class="text-xs text-slate-500 mt-1">Termasuk Genesis Block</p>
+            </div>
+
+            <!-- Total Absensi -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 backdrop-blur-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Absensi</span>
+                    <div class="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <p id="statTotalAttendance" class="text-2xl sm:text-3xl font-bold text-white">0</p>
+                <p class="text-xs text-slate-500 mt-1">Data kehadiran tercatat</p>
+            </div>
+
+            <!-- Difficulty -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 backdrop-blur-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Difficulty</span>
+                    <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <p id="statDifficulty" class="text-2xl sm:text-3xl font-bold text-white">2</p>
+                <p id="statDifficultyHint" class="text-xs text-slate-500 mt-1 font-mono">Target: 00...</p>
+            </div>
+
+            <!-- Status Integritas -->
+            <div id="statIntegrityCard" class="bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 backdrop-blur-sm transition-colors">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Integritas Chain</span>
+                    <div id="statIntegrityIcon" class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                    </div>
+                </div>
+                <p id="statIntegrityText" class="text-xl sm:text-2xl font-bold text-emerald-400">Valid</p>
+                <p id="statIntegrityDesc" class="text-xs text-slate-500 mt-1">Semua hash terverifikasi</p>
+            </div>
+        </section>
+
+        <!-- Layout Utama: Form Input (Kiri) & Explorer (Kanan) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- 2. Form Input Absensi & Mining -->
+            <section class="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl lg:sticky lg:top-24">
+                <div class="flex items-center gap-2.5 mb-5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                    <h2 class="text-lg font-semibold text-white">Catat Absensi Baru</h2>
+                </div>
+
+                <form id="attendanceForm" class="space-y-4">
+                    <div>
+                        <label for="inputNama" class="block text-xs font-medium text-slate-300 mb-1.5">Nama Lengkap <span class="text-rose-400">*</span></label>
+                        <input id="inputNama" type="text" required placeholder="Contoh: Budi Santoso"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
+                        <div>
+                            <label for="inputId" class="block text-xs font-medium text-slate-300 mb-1.5">NIM / ID Pegawai <span class="text-rose-400">*</span></label>
+                            <input id="inputId" type="text" required placeholder="Contoh: 2026001"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                        </div>
+                        <div>
+                            <label for="inputKelas" class="block text-xs font-medium text-slate-300 mb-1.5">Kelas / Divisi <span class="text-rose-400">*</span></label>
+                            <input id="inputKelas" type="text" required placeholder="Contoh: TI-3A / IT"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="inputStatus" class="block text-xs font-medium text-slate-300 mb-1.5">Status Kehadiran</label>
+                        <select id="inputStatus"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+                            <option value="Hadir">Hadir</option>
+                            <option value="Terlambat">Terlambat</option>
+                            <option value="Izin">Izin</option>
+                            <option value="Sakit">Sakit</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="inputCatatan" class="block text-xs font-medium text-slate-300 mb-1.5">Catatan <span class="text-slate-500">(opsional)</span></label>
+                        <textarea id="inputCatatan" rows="2" placeholder="Keterangan tambahan..."
+                            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition resize-none"></textarea>
+                    </div>
+
+                    <!-- Pengaturan Difficulty -->
+                    <div class="pt-2 border-t border-slate-800/80">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="inputDifficulty" class="text-xs font-medium text-slate-300">Difficulty Proof-of-Work</label>
+                            <span id="difficultyLabel" class="text-xs font-mono text-indigo-400">2 nol (00...)</span>
+                        </div>
+                        <input id="inputDifficulty" type="range" min="1" max="3" step="1" value="2"
+                            class="w-full accent-indigo-500 cursor-pointer">
+                        <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                            <span>1 (Cepat)</span>
+                            <span>2 (Sedang)</span>
+                            <span>3 (Berat)</span>
+                        </div>
+                    </div>
+
+                    <!-- Status Mining Live -->
+                    <div id="miningStatusBox" class="hidden rounded-xl bg-indigo-950/60 border border-indigo-500/40 p-3 text-xs space-y-1.5">
+                        <div class="flex items-center gap-2 text-indigo-300 font-medium">
+                            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                            </svg>
+                            Sedang menambang blok (Proof-of-Work)...
+                        </div>
+                        <div class="font-mono text-[11px] text-slate-300 flex justify-between">
+                            <span>Nonce dicoba:</span>
+                            <span id="miningNonceLive" class="text-emerald-400 font-semibold">0</span>
+                        </div>
+                        <div id="miningHashLive" class="font-mono text-[10px] text-slate-400 truncate">0x...</div>
+                    </div>
+
+                    <button id="btnMine" type="submit"
+                        class="w-full py-3 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-indigo-600 to-emerald-600 hover:from-indigo-500 hover:to-emerald-500 shadow-lg shadow-indigo-500/20 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-slate-900 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                        </svg>
+                        <span>Tambang & Catat Absensi</span>
+                    </button>
+                </form>
+
+                <!-- Info singkat -->
+                <div class="mt-5 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400 leading-relaxed">
+                    <strong class="text-slate-200">Cara Kerja:</strong> Setiap data absensi dikemas ke dalam blok, lalu ditambang hingga hash <span class="font-mono text-indigo-300">SHA-256</span> diawali angka nol sesuai tingkat kesulitan. Ubah data blok mana saja untuk menguji sifat <em>immutability</em>.
+                </div>
+            </section>
+
+            <!-- 3. Visualisasi Rantai Blok (Blockchain Explorer) -->
+            <section class="lg:col-span-8 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <h2 class="text-lg font-semibold text-white">Blockchain Explorer</h2>
+                    </div>
+                    <span class="text-xs text-slate-400">Urutan dari Genesis Block (#0) hingga blok terbaru</span>
+                </div>
+
+                <!-- Container Rantai Blok -->
+                <div id="blockchainContainer" class="flex flex-col">
+                    <!-- Kartu blok akan dirender di sini oleh JavaScript -->
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 bg-slate-950/60 py-5 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>Blockchain Attendance System &copy; 2026 &mdash; Simulasi Kriptografi Web Crypto API (SHA-256)</p>
+            <p>Data tersimpan otomatis secara lokal di browser Anda (<span class="font-mono">localStorage</span>).</p>
+        </div>
+    </footer>
+
+    <!-- Modal Simulasi Manipulasi (Tamper) Data Blok -->
+    <div id="tamperModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-2xl shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-amber-500/10">
+                <div class="flex items-center gap-2 text-amber-300 font-semibold text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                    Simulasi Manipulasi Blok #<span id="tamperBlockIndex">0</span>
+                </div>
+                <button type="button" id="btnCloseTamper" class="text-slate-400 hover:text-white transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <form id="tamperForm" class="p-5 space-y-4">
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Mengubah data blok tanpa melakukan <em>re-mining</em> akan menyebabkan hash asli tidak lagi cocok dan memutus validitas rantai blok ini serta blok setelahnya.
+                </p>
+                <div id="tamperFieldsAttendance" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Nama Lengkap</label>
+                        <input id="tamperNama" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">NIM / ID</label>
+                            <input id="tamperId" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Status</label>
+                            <select id="tamperStatus" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                <option value="Hadir">Hadir</option>
+                                <option value="Terlambat">Terlambat</option>
+                                <option value="Izin">Izin</option>
+                                <option value="Sakit">Sakit</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Kelas / Divisi</label>
+                        <input id="tamperKelas" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Catatan</label>
+                        <input id="tamperCatatan" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+                <div id="tamperFieldsGenesis" class="hidden space-y-2">
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Pesan Genesis Block</label>
+                    <input id="tamperGenesisMsg" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" id="btnCancelTamper" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 hover:bg-amber-400 transition cursor-pointer">Simpan Manipulasi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Reset Chain -->
+    <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="w-full max-w-sm bg-slate-900 border border-rose-500/40 rounded-2xl shadow-2xl p-5 space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-sm font-semibold text-white">Reset Blockchain?</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Semua data absensi akan dihapus dan rantai akan dimulai ulang dari Genesis Block.</p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" id="btnCancelReset" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer">Batal</button>
+                <button type="button" id="btnConfirmReset" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500 transition cursor-pointer">Ya, Reset Chain</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container Notifikasi Toast -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- Logika Blockchain & Interaksi UI -->
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY = 'blockchain_attendance_v1';
+
+            // State aplikasi
+            let chain = [];
+            let blockValidity = []; // Array boolean per blok
+            let currentDifficulty = 2;
+            let isMining = false;
+            let tamperTargetIndex = null;
+
+            // Elemen DOM
+            const elContainer = document.getElementById('blockchainContainer');
+            const elStatBlocks = document.getElementById('statTotalBlocks');
+            const elStatAttendance = document.getElementById('statTotalAttendance');
+            const elStatDifficulty = document.getElementById('statDifficulty');
+            const elStatDifficultyHint = document.getElementById('statDifficultyHint');
+            const elStatIntegrityCard = document.getElementById('statIntegrityCard');
+            const elStatIntegrityIcon = document.getElementById('statIntegrityIcon');
+            const elStatIntegrityText = document.getElementById('statIntegrityText');
+            const elStatIntegrityDesc = document.getElementById('statIntegrityDesc');
+
+            const elDifficultyInput = document.getElementById('inputDifficulty');
+            const elDifficultyLabel = document.getElementById('difficultyLabel');
+            const elAttendanceForm = document.getElementById('attendanceForm');
+            const elBtnMine = document.getElementById('btnMine');
+            const elMiningBox = document.getElementById('miningStatusBox');
+            const elMiningNonce = document.getElementById('miningNonceLive');
+            const elMiningHash = document.getElementById('miningHashLive');
+
+            const elTamperModal = document.getElementById('tamperModal');
+            const elTamperForm = document.getElementById('tamperForm');
+            const elResetModal = document.getElementById('resetModal');
+            const elToastContainer = document.getElementById('toastContainer');
+
+            /**
+             * Menghitung hash SHA-256 menggunakan Web Crypto API.
+             * @param {string} message - Teks yang akan di-hash.
+             * @returns {Promise<string>} Hash heksadesimal sepanjang 64 karakter.
+             */
+            async function sha256(message) {
+                const encoder = new TextEncoder();
+                const data = encoder.encode(message);
+                const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+
+            /**
+             * Menghitung hash dari sebuah blok berdasarkan atribut intinya.
+             */
+            async function calculateBlockHash(block) {
+                const payload = `${block.index}|${block.timestamp}|${JSON.stringify(block.data)}|${block.previousHash}|${block.nonce}`;
+                return await sha256(payload);
+            }
+
+            /**
+             * Membuat Genesis Block (Blok #0).
+             */
+            async function createGenesisBlock() {
+                const genesis = {
+                    index: 0,
+                    timestamp: new Date().toISOString(),
+                    data: {
+                        type: 'GENESIS',
+                        message: 'Genesis Block - Awal Rantai Blockchain Attendance'
+                    },
+                    previousHash: '0'.repeat(64),
+                    nonce: 0,
+                    difficulty: 1,
+                    hash: ''
+                };
+                genesis.hash = await calculateBlockHash(genesis);
+                return genesis;
+            }
+
+            /**
+             * Melakukan proses Proof-of-Work (Mining) secara non-blocking agar UI tetap responsif.
+             */
+            async function mineBlock(block, difficulty, onProgress) {
+                const target = '0'.repeat(difficulty);
+                let nonce = 0;
+                let hash = '';
+
+                while (true) {
+                    block.nonce = nonce;
+                    hash = await calculateBlockHash(block);
+
+                    if (hash.startsWith(target)) {
+                        block.hash = hash;
+                        return block;
+                    }
+
+                    // Perbarui UI setiap 35 iterasi agar animasi mulus tanpa membekukan browser
+                    if (nonce % 35 === 0) {
+                        if (onProgress) onProgress(nonce, hash);
+                        await new Promise(resolve => setTimeout(resolve, 0));
+                    }
+                    nonce++;
+                }
+            }
+
+            /**
+             * Memvalidasi seluruh rantai blok dari index #0 hingga terakhir.
+             * Jika satu blok rusak/dimanipulasi, blok tersebut dan semua blok setelahnya ditandai tidak valid.
+             */
+            async function validateChain() {
+                const validity = [];
+                let chainBroken = false;
+
+                for (let i = 0; i < chain.length; i++) {
+                    const current = chain[i];
+                    const recalculatedHash = await calculateBlockHash(current);
+
+                    let isValid = !chainBroken && current.hash === recalculatedHash;
+
+                    if (i > 0) {
+                        const previous = chain[i - 1];
+                        if (current.previousHash !== previous.hash) {
+                            isValid = false;
+                        }
+                    }
+
+                    if (!isValid) {
+                        chainBroken = true;
+                    }
+                    validity.push(isValid);
+                }
+
+                blockValidity = validity;
+                const allValid = validity.every(v => v === true);
+                updateStatsUI(allValid);
+                renderChain();
+                return allValid;
+            }
+
+            /**
+             * Menyimpan rantai ke localStorage.
+             */
+            function saveToStorage() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        difficulty: currentDifficulty,
+                        chain: chain
+                    }));
+                } catch (err) {
+                    console.error('Gagal menyimpan ke localStorage:', err);
+                }
+            }
+
+            /**
+             * Memuat rantai dari localStorage atau membuat Genesis Block baru.
+             */
+            async function loadFromStorage() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed.chain) && parsed.chain.length > 0) {
+                            chain = parsed.chain;
+                            currentDifficulty = Number(parsed.difficulty) || 2;
+                            elDifficultyInput.value = currentDifficulty;
+                            updateDifficultyLabel();
+                            await validateChain();
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Data localStorage rusak, membuat rantai baru.', err);
+                }
+
+                const genesis = await createGenesisBlock();
+                chain = [genesis];
+                saveToStorage();
+                await validateChain();
+            }
+
+            /**
+             * Menampilkan notifikasi toast yang elegan.
+             */
+            function showToast(message, type = 'success') {
+                const toast = document.createElement('div');
+                const styles = {
+                    success: 'bg-slate-900 border-emerald-500/50 text-emerald-200',
+                    error: 'bg-slate-900 border-rose-500/50 text-rose-200',
+                    warning: 'bg-slate-900 border-amber-500/50 text-amber-200',
+                    info: 'bg-slate-900 border-indigo-500/50 text-indigo-200'
+                };
+                const icons = {
+                    success: '✓',
+                    error: '✕',
+                    warning: '!',
+                    info: 'i'
+                };
+                const iconBg = {
+                    success: 'bg-emerald-500/20 text-emerald-400',
+                    error: 'bg-rose-500/20 text-rose-400',
+                    warning: 'bg-amber-500/20 text-amber-400',
+                    info: 'bg-indigo-500/20 text-indigo-400'
+                };
+
+                toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+                toast.innerHTML = `
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 font-bold ${iconBg[type] || iconBg.info}">${icons[type] || 'i'}</span>
+                    <span class="leading-snug">${escapeHtml(message)}</span>
+                `;
+
+                elToastContainer.appendChild(toast);
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-y-2', 'opacity-0');
+                });
+
+                setTimeout(() => {
+                    toast.classList.add('translate-y-2', 'opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3500);
+            }
+
+            /**
+             * Mencegah XSS saat menyisipkan teks pengguna ke HTML.
+             */
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text == null ? '' : String(text);
+                return div.innerHTML;
+            }
+
+            /**
+             * Menyalin teks ke clipboard menggunakan execCommand (kompatibel di iframe).
+             */
+            function copyToClipboard(text, label = 'Hash') {
+                const temp = document.createElement('textarea');
+                temp.value = text;
+                temp.style.position = 'fixed';
+                temp.style.opacity = '0';
+                document.body.appendChild(temp);
+                temp.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(`${label} berhasil disalin ke clipboard!`, 'info');
+                } catch (err) {
+                    showToast(`Gagal menyalin ${label}.`, 'error');
+                }
+                document.body.removeChild(temp);
+            }
+
+            /**
+             * Memformat timestamp ISO ke format lokal Bahasa Indonesia.
+             */
+            function formatTime(isoString) {
+                try {
+                    return new Date(isoString).toLocaleString('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                    });
+                } catch {
+                    return isoString;
+                }
+            }
+
+            /**
+             * Memotong hash agar ringkas di layar.
+             */
+            function truncateHash(hash, len = 14) {
+                if (!hash || hash.length <= len * 2) return hash;
+                return `${hash.slice(0, len)}...${hash.slice(-len)}`;
+            }
+
+            /**
+             * Memperbarui label difficulty pada form dan statistik.
+             */
+            function updateDifficultyLabel() {
+                const zeros = '0'.repeat(currentDifficulty);
+                elDifficultyLabel.textContent = `${currentDifficulty} nol (${zeros}...)`;
+                elStatDifficulty.textContent = currentDifficulty;
+                elStatDifficultyHint.textContent = `Target: ${zeros}...`;
+            }
+
+            /**
+             * Memperbarui kartu statistik di bagian atas.
+             */
+            function updateStatsUI(allValid) {
+                elStatBlocks.textContent = chain.length;
+                const attendanceCount = chain.filter(b => b.data && b.data.type !== 'GENESIS').length;
+                elStatAttendance.textContent = attendanceCount;
+
+                if (allValid) {
+                    elStatIntegrityCard.className = 'bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 backdrop-blur-sm transition-colors';
+                    elStatIntegrityIcon.className = 'w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center';
+                    elStatIntegrityIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>`;
+                    elStatIntegrityText.className = 'text-xl sm:text-2xl font-bold text-emerald-400';
+                    elStatIntegrityText.textContent = 'Valid';
+                    elStatIntegrityDesc.textContent = 'Semua hash terverifikasi';
+                } else {
+                    elStatIntegrityCard.className = 'bg-slate-900/80 border border-rose-500/50 rounded-2xl p-4 sm:p-5 backdrop-blur-sm transition-colors';
+                    elStatIntegrityIcon.className = 'w-8 h-8 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center';
+                    elStatIntegrityIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+                    elStatIntegrityText.className = 'text-xl sm:text-2xl font-bold text-rose-400';
+                    elStatIntegrityText.textContent = 'Tidak Valid';
+                    elStatIntegrityDesc.textContent = 'Terdeteksi manipulasi data!';
+                }
+            }
+
+            /**
+             * Mengembalikan kelas badge untuk status kehadiran.
+             */
+            function getStatusBadge(status) {
+                switch (status) {
+                    case 'Hadir': return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+                    case 'Terlambat': return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+                    case 'Izin': return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+                    case 'Sakit': return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+                    default: return 'bg-slate-700/40 text-slate-300 border-slate-600';
+                }
+            }
+
+            /**
+             * Merender seluruh kartu blok beserta garis penghubung di Blockchain Explorer.
+             */
+            function renderChain() {
+                elContainer.innerHTML = '';
+
+                chain.forEach((block, idx) => {
+                    const isValid = blockValidity[idx] !== false;
+                    const isGenesis = block.data && block.data.type === 'GENESIS';
+
+                    // Garis penghubung antar blok
+                    if (idx > 0) {
+                        const connector = document.createElement('div');
+                        connector.className = 'flex flex-col items-center py-1';
+                        connector.innerHTML = `
+                            <div class="w-0.5 h-6 ${isValid ? 'bg-emerald-500/70' : 'bg-rose-500 animate-pulse-slow'}"></div>
+                            <div class="w-2.5 h-2.5 rounded-full border-2 ${isValid ? 'bg-slate-950 border-emerald-500' : 'bg-rose-500 border-rose-300'}"></div>
+                        `;
+                        elContainer.appendChild(connector);
+                    }
+
+                    // Kartu blok
+                    const card = document.createElement('article');
+                    card.className = `rounded-2xl border p-4 sm:p-5 transition-all duration-300 ${
+                        isValid
+                            ? 'bg-slate-900/85 border-slate-800 hover:border-slate-700'
+                            : 'bg-rose-950/25 border-rose-500/60 shadow-lg shadow-rose-950/40'
+                    }`;
+
+                    // Isi data blok
+                    let dataHtml = '';
+                    if (isGenesis) {
+                        dataHtml = `
+                            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                                <span class="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 mb-1.5">Genesis Block</span>
+                                <p class="text-sm text-slate-200 font-medium">${escapeHtml(block.data.message)}</p>
+                            </div>
+                        `;
+                    } else {
+                        dataHtml = `
+                            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <p class="text-sm sm:text-base font-semibold text-white">${escapeHtml(block.data.nama)}</p>
+                                        <p class="text-xs text-slate-400 font-mono">ID: ${escapeHtml(block.data.idPegawai)} &bull; ${escapeHtml(block.data.kelas)}</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-medium border ${getStatusBadge(block.data.status)}">
+                                        ${escapeHtml(block.data.status)}
+                                    </span>
+                                </div>
+                                ${block.data.catatan ? `<p class="text-xs text-slate-400 border-t border-slate-800/80 pt-2">Catatan: <span class="text-slate-300">${escapeHtml(block.data.catatan)}</span></p>` : ''}
+                            </div>
+                        `;
+                    }
+
+                    card.innerHTML = `
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2.5">
+                                <span class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold ${
+                                    isValid ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                                }">
+                                    BLOK #${block.index}
+                                </span>
+                                <span class="text-xs text-slate-400">${formatTime(block.timestamp)}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                                    isValid ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+                                }">
+                                    ${isValid ? 'Valid' : 'Rusak / Dimanipulasi'}
+                                </span>
+                                <button type="button" data-tamper-index="${idx}" title="Simulasi Manipulasi Data"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 transition cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                    </svg>
+                                    Edit
+                                </button>
+                            </div>
+                        </div>
+
+                        ${dataHtml}
+
+                        <!-- Informasi Kriptografi -->
+                        <div class="mt-3 grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs font-mono">
+                            <div class="sm:col-span-3 p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/70">
+                                <span class="block text-[10px] text-slate-500 font-sans uppercase tracking-wider mb-0.5">Nonce</span>
+                                <span class="text-amber-300 font-semibold">${block.nonce}</span>
+                            </div>
+                            <div class="sm:col-span-9 p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/70 flex items-center justify-between gap-2 min-w-0">
+                                <div class="min-w-0">
+                                    <span class="block text-[10px] text-slate-500 font-sans uppercase tracking-wider mb-0.5">Previous Hash</span>
+                                    <span class="text-slate-400 truncate block" title="${block.previousHash}">${truncateHash(block.previousHash, 12)}</span>
+                                </div>
+                                <button type="button" data-copy="${block.previousHash}" data-copy-label="Previous Hash" class="shrink-0 p-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer" title="Salin Previous Hash">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="sm:col-span-12 p-2.5 rounded-xl bg-slate-950/60 border ${isValid ? 'border-emerald-500/25' : 'border-rose-500/40'} flex items-center justify-between gap-2 min-w-0">
+                                <div class="min-w-0">
+                                    <span class="block text-[10px] text-slate-500 font-sans uppercase tracking-wider mb-0.5">Current Hash (SHA-256)</span>
+                                    <span class="${isValid ? 'text-emerald-400' : 'text-rose-400'} truncate block font-medium" title="${block.hash}">${block.hash}</span>
+                                </div>
+                                <button type="button" data-copy="${block.hash}" data-copy-label="Current Hash" class="shrink-0 p-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer" title="Salin Current Hash">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                    elContainer.appendChild(card);
+                });
+            }
+
+            /**
+             * Membuka modal edit/tamper untuk blok tertentu.
+             */
+            function openTamperModal(index) {
+                tamperTargetIndex = index;
+                const block = chain[index];
+                document.getElementById('tamperBlockIndex').textContent = block.index;
+
+                const isGenesis = block.data && block.data.type === 'GENESIS';
+                document.getElementById('tamperFieldsAttendance').classList.toggle('hidden', isGenesis);
+                document.getElementById('tamperFieldsGenesis').classList.toggle('hidden', !isGenesis);
+
+                if (isGenesis) {
+                    document.getElementById('tamperGenesisMsg').value = block.data.message || '';
+                } else {
+                    document.getElementById('tamperNama').value = block.data.nama || '';
+                    document.getElementById('tamperId').value = block.data.idPegawai || '';
+                    document.getElementById('tamperKelas').value = block.data.kelas || '';
+                    document.getElementById('tamperStatus').value = block.data.status || 'Hadir';
+                    document.getElementById('tamperCatatan').value = block.data.catatan || '';
+                }
+
+                elTamperModal.classList.remove('hidden');
+            }
+
+            /**
+             * Mengekspor seluruh data absensi ke file CSV.
+             */
+            function exportToCsv() {
+                const attendanceBlocks = chain.filter(b => b.data && b.data.type !== 'GENESIS');
+                if (attendanceBlocks.length === 0) {
+                    showToast('Belum ada data absensi untuk diekspor.', 'warning');
+                    return;
+                }
+
+                const headers = ['Index Blok', 'Timestamp', 'Nama Lengkap', 'NIM / ID', 'Kelas / Divisi', 'Status', 'Catatan', 'Nonce', 'Hash'];
+                const rows = attendanceBlocks.map(b => [
+                    b.index,
+                    `"${formatTime(b.timestamp)}"`,
+                    `"${String(b.data.nama || '').replace(/"/g, '""')}"`,
+                    `"${String(b.data.idPegawai || '').replace(/"/g, '""')}"`,
+                    `"${String(b.data.kelas || '').replace(/"/g, '""')}"`,
+                    `"${String(b.data.status || '').replace(/"/g, '""')}"`,
+                    `"${String(b.data.catatan || '').replace(/"/g, '""')}"`,
+                    b.nonce,
+                    b.hash
+                ].join(','));
+
+                const csvContent = [headers.join(','), ...rows].join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `rekap-absensi-blockchain-${new Date().toISOString().slice(0, 10)}.csv`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                showToast('Rekap absensi berhasil diekspor ke CSV!', 'success');
+            }
+
+            // Event: Ubah Difficulty
+            elDifficultyInput.addEventListener('input', (e) => {
+                currentDifficulty = Number(e.target.value);
+                updateDifficultyLabel();
+                saveToStorage();
+            });
+
+            // Event: Submit Form Absensi & Mining
+            elAttendanceForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (isMining) return;
+
+                const nama = document.getElementById('inputNama').value.trim();
+                const idPegawai = document.getElementById('inputId').value.trim();
+                const kelas = document.getElementById('inputKelas').value.trim();
+                const status = document.getElementById('inputStatus').value;
+                const catatan = document.getElementById('inputCatatan').value.trim();
+
+                if (!nama || !idPegawai || !kelas) {
+                    showToast('Harap lengkapi kolom wajib terlebih dahulu.', 'warning');
+                    return;
+                }
+
+                isMining = true;
+                elBtnMine.disabled = true;
+                elMiningBox.classList.remove('hidden');
+                elMiningNonce.textContent = '0';
+                elMiningHash.textContent = 'Menghitung SHA-256...';
+
+                try {
+                    const lastBlock = chain[chain.length - 1];
+                    const newBlock = {
+                        index: lastBlock.index + 1,
+                        timestamp: new Date().toISOString(),
+                        data: {
+                            type: 'ATTENDANCE',
+                            nama,
+                            idPegawai,
+                            kelas,
+                            status,
+                            catatan
+                        },
+                        previousHash: lastBlock.hash,
+                        nonce: 0,
+                        difficulty: currentDifficulty,
+                        hash: ''
+                    };
+
+                    await mineBlock(newBlock, currentDifficulty, (nonce, hash) => {
+                        elMiningNonce.textContent = nonce;
+                        elMiningHash.textContent = hash;
+                    });
+
+                    chain.push(newBlock);
+                    saveToStorage();
+                    await validateChain();
+
+                    elAttendanceForm.reset();
+                    elDifficultyInput.value = currentDifficulty;
+                    showToast(`Blok #${newBlock.index} berhasil ditambang! (Nonce: ${newBlock.nonce})`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Terjadi kesalahan saat menambang blok.', 'error');
+                } finally {
+                    isMining = false;
+                    elBtnMine.disabled = false;
+                    elMiningBox.classList.add('hidden');
+                }
+            });
+
+            // Event: Klik tombol salin atau edit di dalam Blockchain Explorer (event delegation)
+            elContainer.addEventListener('click', (e) => {
+                const copyBtn = e.target.closest('[data-copy]');
+                if (copyBtn) {
+                    copyToClipboard(copyBtn.getAttribute('data-copy'), copyBtn.getAttribute('data-copy-label'));
+                    return;
+                }
+                const tamperBtn = e.target.closest('[data-tamper-index]');
+                if (tamperBtn) {
+                    openTamperModal(Number(tamperBtn.getAttribute('data-tamper-index')));
+                }
+            });
+
+            // Event: Submit Simulasi Manipulasi (Tamper)
+            elTamperForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (tamperTargetIndex === null) return;
+
+                const block = chain[tamperTargetIndex];
+                if (block.data && block.data.type === 'GENESIS') {
+                    block.data.message = document.getElementById('tamperGenesisMsg').value;
+                } else {
+                    block.data.nama = document.getElementById('tamperNama').value;
+                    block.data.idPegawai = document.getElementById('tamperId').value;
+                    block.data.kelas = document.getElementById('tamperKelas').value;
+                    block.data.status = document.getElementById('tamperStatus').value;
+                    block.data.catatan = document.getElementById('tamperCatatan').value;
+                }
+
+                elTamperModal.classList.add('hidden');
+                saveToStorage();
+                await validateChain();
+                showToast(`Data Blok #${block.index} diubah tanpa re-mining! Rantai tidak valid.`, 'warning');
+            });
+
+            // Tutup Modal Tamper
+            document.getElementById('btnCloseTamper').addEventListener('click', () => elTamperModal.classList.add('hidden'));
+            document.getElementById('btnCancelTamper').addEventListener('click', () => elTamperModal.classList.add('hidden'));
+
+            // Tombol Validasi Rantai
+            document.getElementById('btnValidate').addEventListener('click', async () => {
+                const allValid = await validateChain();
+                if (allValid) {
+                    showToast('Validasi selesai: Seluruh rantai blok VALID dan utuh.', 'success');
+                } else {
+                    showToast('Validasi gagal: Terdeteksi manipulasi pada rantai blok!', 'error');
+                }
+            });
+
+            // Tombol Ekspor CSV
+            document.getElementById('btnExportCsv').addEventListener('click', exportToCsv);
+
+            // Tombol Reset Chain (dengan modal kustom)
+            document.getElementById('btnOpenReset').addEventListener('click', () => elResetModal.classList.remove('hidden'));
+            document.getElementById('btnCancelReset').addEventListener('click', () => elResetModal.classList.add('hidden'));
+            document.getElementById('btnConfirmReset').addEventListener('click', async () => {
+                elResetModal.classList.add('hidden');
+                const genesis = await createGenesisBlock();
+                chain = [genesis];
+                saveToStorage();
+                await validateChain();
+                showToast('Rantai berhasil direset ke Genesis Block.', 'info');
+            });
+
+            // Inisialisasi aplikasi
+            updateDifficultyLabel();
+            loadFromStorage();
+        })();
+    </script>
+</body>
+</html>
